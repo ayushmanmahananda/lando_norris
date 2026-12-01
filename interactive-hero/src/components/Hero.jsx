@@ -3,7 +3,7 @@ import { gsap } from "gsap";
 import TopographicBackground from "./TopographicBackground.jsx";
 import HelmetReveal from "./HelmetReveal.jsx";
 
-export default function Hero() {
+export default function Hero({ onProgress, onReady }) {
   const heroRef = useRef(null);
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -34,6 +34,7 @@ export default function Hero() {
         <span className="side-card-foot">SCROLL TO EXPLORE ↘</span>
       </a>
       <div className="bottom-note">INTERACTIVE PORTRAIT STUDY — 2026</div>
+      <HelmetReveal onProgress={onProgress} onReady={onReady} />
     </section>
   );
 }

@@ -1,7 +1,56 @@
-.topo-bg { position: absolute; z-index: -1; inset: -5%; overflow: hidden; color: #d9dbd2; background: var(--paper); }
-.contours { position: absolute; width: 112%; height: 112%; left: -6%; top: -6%; }
-.contours-b { opacity: .72; }
-.organic { position: absolute; background: #e9eae3; filter: blur(.2px); opacity: .9; }
-.organic-one { width: 330px; height: 220px; left: -100px; top: 10%; border-radius: 52% 48% 38% 62% / 43% 48% 52% 57%; transform: rotate(28deg); }
-.organic-two { width: 460px; height: 230px; right: -150px; top: 42%; border-radius: 58% 42% 61% 39% / 43% 54% 46% 57%; transform: rotate(-18deg); }
-.organic-three { width: 260px; height: 170px; left: 4%; bottom: -7%; border-radius: 44% 56% 60% 40% / 50% 35% 65% 50%; }
+.topo-bg {
+  position: absolute;
+  z-index: -1;
+  inset: -5%;
+  overflow: hidden;
+  color: #d9dbd2;
+  background: var(--paper);
+}
+.contours {
+  position: absolute;
+  width: 112%;
+  height: 112%;
+  left: -6%;
+  top: -6%;
+}
+.contours-b {
+  opacity: 0.72;
+}
+.organic {
+  position: absolute;
+  background: #e9eae3;
+  filter: blur(0.2px);
+  opacity: 0.9;
+}
+.organic-one {
+  width: 330px;
+  height: 220px;
+  left: -100px;
+  top: 10%;
+  border-radius: 52% 48% 38% 62% / 43% 48% 52% 57%;
+  transform: rotate(28deg);
+}
+.organic-two {
+  width: 460px;
+  height: 230px;
+  right: -150px;
+  top: 42%;
+  border-radius: 58% 42% 61% 39% / 43% 54% 46% 57%;
+  transform: rotate(-18deg);
+}
+.organic-three {
+  width: 260px;
+  height: 170px;
+  left: 4%;
+  bottom: -7%;
+  border-radius: 44% 56% 60% 40% / 50% 35% 65% 50%;
+}
+
+.topo-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}

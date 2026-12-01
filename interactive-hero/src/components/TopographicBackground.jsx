@@ -1,28 +1,158 @@
+import { useEffect, useRef } from "react";
+
 export default function TopographicBackground() {
-  return (
-    <div className="topo-bg" aria-hidden="true">
-      <div className="organic organic-one" />
-      <div className="organic organic-two" />
-      <div className="organic organic-three" />
-      <svg className="contours contours-a" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <g fill="none" stroke="currentColor" strokeWidth="1.15">
-          <path d="M-80 170 C100 30 210 70 240 210 S150 430 320 470 480 380 510 210 650 40 770 110 860 330 1010 290 1130 80 1280 100 1450 260 1690 110"/>
-          <path d="M-100 230 C80 90 190 130 205 250 S135 460 300 510 510 420 545 250 670 90 790 160 885 375 1035 340 1150 130 1300 150 1470 310 1710 165"/>
-          <path d="M-120 290 C60 150 170 190 170 290 S120 500 280 550 540 460 580 290 690 140 810 210 910 420 1060 390 1170 180 1320 200 1490 360 1730 220"/>
-          <path d="M-90 680 C90 540 220 560 290 670 S390 830 530 780 690 590 830 620 990 820 1120 770 1250 550 1400 590 1550 760 1690 680"/>
-          <path d="M-110 740 C70 600 200 620 270 730 S370 890 510 840 670 650 810 680 970 880 1100 830 1230 610 1380 650 1530 820 1670 740"/>
-          <path d="M-130 800 C50 660 180 680 250 790 S350 950 490 900 650 710 790 740 950 940 1080 890 1210 670 1360 710 1510 880 1650 800"/>
-        </g>
-      </svg>
-      <svg className="contours contours-b" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <g fill="none" stroke="currentColor" strokeWidth="1">
-          <path d="M1220 -80 C1050 20 1090 170 1240 190 S1490 120 1510 290 1350 440 1410 560 1580 650 1660 580"/>
-          <path d="M1270 -100 C1100 0 1140 150 1290 170 S1540 100 1560 270 1400 420 1460 540 1630 630 1710 560"/>
-          <path d="M1320 -120 C1150 -20 1190 130 1340 150 S1590 80 1610 250 1450 400 1510 520 1680 610 1760 540"/>
-          <path d="M250 0 C340 110 340 200 270 270 S120 380 180 490 360 560 380 680"/>
-          <path d="M300 -30 C390 80 390 170 320 240 S170 350 230 460 410 530 430 650"/>
-        </g>
-      </svg>
-    </div>
-  );
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d", { alpha: true });
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let frameId = 0;
+
+    const onResize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    };
+
+    window.addEventListener("resize", onResize);
+    onResize();
+
+    // Matches the exact band boundaries in HelmetReveal's WebGL shader
+    const levels = [-1.05, -0.7, -0.35, 0.0, 0.35, 0.7, 1.05];
+
+    const drawContours = (t) => {
+      ctx.clearRect(0, 0, width, height);
+
+      const step = 20;
+      const cols = Math.ceil(width / step) + 1;
+      const rows = Math.ceil(height / step) + 1;
+      const grid = new Float32Array(cols * rows);
+
+      const t1 = t * 0.35;
+      const t2 = t * 0.25;
+      const t3 = t * 0.45;
+      const t4 = t * 0.3;
+
+      for (let r = 0; r < rows; r++) {
+        const y = r * step;
+        const ny = y * 0.0026;
+        const cosNy2 = Math.cos(ny * 2.0 - t2);
+        const ny32 = ny * 3.2;
+        const ny60 = ny * 6.0;
+
+        for (let c = 0; c < cols; c++) {
+          const x = c * step;
+          const nx = x * 0.0026;
+
+          grid[r * cols + c] =
+            Math.sin(nx * 2.2 + t1) * cosNy2 +
+            0.55 * Math.sin(nx * 4.5 - ny32 + t3) +
+            0.25 * Math.cos(nx * 7.2 + ny60 - t4);
+        }
+      }
+
+      ctx.beginPath();
+      ctx.strokeStyle = "rgba(40, 44, 32, 0.14)";
+      ctx.lineWidth = 1;
+
+      for (let r = 0; r < rows - 1; r++) {
+        const y0 = r * step;
+        const rowOffset = r * cols;
+        const nextRowOffset = (r + 1) * cols;
+
+        for (let c = 0; c < cols - 1; c++) {
+          const v0 = grid[rowOffset + c];
+          const v1 = grid[rowOffset + c + 1];
+          const v2 = grid[nextRowOffset + c + 1];
+          const v3 = grid[nextRowOffset + c];
+
+          const minV = Math.min(v0, v1, v2, v3);
+          const maxV = Math.max(v0, v1, v2, v3);
+          const x0 = c * step;
+
+          for (let idx = 0; idx < levels.length; idx++) {
+            const level = levels[idx];
+            if (level < minV || level > maxV) continue;
+
+            let state = 0;
+            if (v0 > level) state |= 1;
+            if (v1 > level) state |= 2;
+            if (v2 > level) state |= 4;
+            if (v3 > level) state |= 8;
+            if (state === 0 || state === 15) continue;
+
+            const tx = x0 + ((level - v0) / (v1 - v0 + 1e-6)) * step;
+            const ry = y0 + ((level - v1) / (v2 - v1 + 1e-6)) * step;
+            const bx = x0 + ((level - v3) / (v2 - v3 + 1e-6)) * step;
+            const ly = y0 + ((level - v0) / (v3 - v0 + 1e-6)) * step;
+
+            switch (state) {
+              case 1:
+              case 14:
+                ctx.moveTo(x0, ly);
+                ctx.lineTo(tx, y0);
+                break;
+              case 2:
+              case 13:
+                ctx.moveTo(tx, y0);
+                ctx.lineTo(x0 + step, ry);
+                break;
+              case 3:
+              case 12:
+                ctx.moveTo(x0, ly);
+                ctx.lineTo(x0 + step, ry);
+                break;
+              case 4:
+              case 11:
+                ctx.moveTo(x0 + step, ry);
+                ctx.lineTo(bx, y0 + step);
+                break;
+              case 5:
+                ctx.moveTo(x0, ly);
+                ctx.lineTo(tx, y0);
+                ctx.moveTo(x0 + step, ry);
+                ctx.lineTo(bx, y0 + step);
+                break;
+              case 6:
+              case 9:
+                ctx.moveTo(tx, y0);
+                ctx.lineTo(bx, y0 + step);
+                break;
+              case 7:
+              case 8:
+                ctx.moveTo(x0, ly);
+                ctx.lineTo(bx, y0 + step);
+                break;
+              case 10:
+                ctx.moveTo(tx, y0);
+                ctx.lineTo(x0 + step, ry);
+                ctx.moveTo(x0, ly);
+                ctx.lineTo(bx, y0 + step);
+                break;
+            }
+          }
+        }
+      }
+      ctx.stroke();
+    };
+
+    const render = (now) => {
+      drawContours(now * 0.001);
+      frameId = requestAnimationFrame(render);
+    };
+
+    frameId = requestAnimationFrame(render);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="topo-canvas" aria-hidden="true" />;
 }
